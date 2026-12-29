@@ -1,1 +1,55 @@
 
+
+name: Build Jam Nexus AI APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Extract Android project
+        run: |
+          unzip -q Jam-Nexus-AI-Source-v9_2_0-phase5.zip -d source
+
+      - name: Find Gradle wrapper
+        id: gradle
+        run: |
+          WRAPPER=$(find source -type f -name gradlew -print -quit)
+          if [ -z "$WRAPPER" ]; then
+            echo "ERROR: Gradle wrapper not found in ZIP."
+            exit 1
+          fi
+          echo "dir=$(dirname "$WRAPPER")" >> "$GITHUB_OUTPUT"
+
+      - name: Build Debug APK
+        working-directory: .
+        run: |
+          cd "${{ steps.gradle.outputs.dir }}"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Jam-Nexus-AI-APK
+          path: source/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
